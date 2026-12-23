@@ -1,1 +1,91 @@
 
+<p id="message"></p>
+</div>
+</section>
+
+<section id="history" class="page">
+<div class="card">
+<h2>История продаж</h2>
+<div class="tablebox">
+<table>
+<thead><tr><th>Дата</th><th>Клиент</th><th>Товар</th><th>Количество</th><th>Цена</th><th>Сумма</th></tr></thead>
+<tbody id="historyRows"></tbody>
+</table>
+</div>
+<button onclick="window.print()">Распечатать</button>
+</div>
+</section>
+</main>
+<script>
+let items=JSON.parse(localStorage.getItem('moy_items')||'[]');
+let sales=JSON.parse(localStorage.getItem('moy_sales')||'[]');
+function show(id){
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ render();
+}
+function save(){
+ localStorage.setItem('moy_items',JSON.stringify(items));
+ localStorage.setItem('moy_sales',JSON.stringify(sales));
+ render();
+}
+function addProduct(){
+ let p={
+ model:document.getElementById('model').value.trim(),
+ color:document.getElementById('color').value.trim(),
+ size:document.getElementById('size').value.trim(),
+ qty:Number(document.getElementById('qty').value),
+ cost:Number(document.getElementById('cost').value),
+ price:Number(document.getElementById('price').value),
+ code:document.getElementById('code').value.trim()
+ };
+ if(!p.model||!p.size||document.getElementById('qty').value===''||p.qty<0){
+ alert('Заполните модель, размер и количество');return;
+ }
+ items.push(p);save();
+ ['model','color','size','qty','cost','price','code'].forEach(id=>document.getElementById(id).value='');
+ alert('Товар сохранён!');
+ show('stock');}
+function sell(){
+ let i=Number(document.getElementById('productSelect').value);
+ let n=Number(document.getElementById('saleQty').value);
+ let p=items[i];
+ if(!p||n<1||n>p.qty){alert('Проверьте товар и количество');return}
+ let name=document.getElementById('customer').value.trim()||'Покупатель';
+ p.qty-=n;
+ sales.push({
+ date:new Date().toLocaleString('ru-RU'),
+ customer:name,
+ product:p.model+' / '+p.color+' / '+p.size,
+ qty:n,price:p.price,total:n*p.price
+ });
+ save();
+ document.getElementById('message').textContent='Продажа успешно сохранена!';
+ document.getElementById('customer').value='';
+ document.getElementById('saleQty').value=1;}
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ let q=(document.getElementById('search')?.value||'').toLowerCase();
+ document.getElementById('products').innerHTML=items.map((p,i)=>({p,i}))
+ .filter(x=>(x.p.model+' '+x.p.color+' '+x.p.size+' '+x.p.code).toLowerCase().includes(q))
+ .map(x=>`<tr><td>${esc(x.p.model)}</td><td>${esc(x.p.color)}</td><td>${esc(x.p.size)}</td><td>${x.p.qty}</td><td>${x.p.cost}</td><td>${x.p.price}</td><td>${esc(x.p.code)}</td></tr>`).join('');
+ document.getElementById('productSelect').innerHTML=items.map((p,i)=>`<option value="${i}">${esc(p.model)} — ${esc(p.color)} — ${esc(p.size)} (остаток: ${p.qty})</option>`).join('');
+ document.getElementById('historyRows').innerHTML=sales.slice().reverse().map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.customer)}</td><td>${esc(s.product)}</td><td>${s.qty}</td><td>${s.price}</td><td>${s.total}</td></tr>`).join('');
+ document.getElementById('count').textContent=items.length;
+ document.getElementById('quantity').textContent=items.reduce((a,p)=>a+p.qty,0);
+ document.getElementById('salesCount').textContent=sales.length;}
+render();
+</script>
+</body>
+</html>
+16:51
+
+
+
+
+
+
+
+
+
